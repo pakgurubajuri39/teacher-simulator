@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Simulator Guru SMA</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0f172a; color: #e2e8f0; font-family: sans-serif; overflow: hidden; }
+#canvas { display: block; width: 100%; height: 100%; }
+#status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas">HTML5 canvas tidak didukung.</canvas>
+<div id="status">Memuat…</div>
+<script src="index.js"></script>
+<script>
+// index.wasm dikirim terkompresi (index.wasm.gz) agar unduhan kecil di GitHub Pages.
+// Permintaan index.wasm dialihkan ke .gz dan dibuka di browser.
+(function () {
+	const asli = window.fetch.bind(window);
+	window.fetch = async function (input, init) {
+		const url = typeof input === 'string' ? input : (input && input.url) || '';
+		if (/\.wasm(\?.*)?$/.test(url) && typeof DecompressionStream !== 'undefined') {
+			try {
+				const gz = await asli(url.replace(/\.wasm(\?.*)?$/, '.wasm.gz$1'));
+				if (gz.ok && gz.body) {
+					const isi = gz.body.pipeThrough(new DecompressionStream('gzip'));
+					return new Response(isi, { status: 200, headers: { 'Content-Type': 'application/wasm' } });
+				}
+			} catch (e) { /* jatuh ke berkas .wasm biasa */ }
+		}
+		return asli(input, init);
+	};
+})();
+
+const status = document.getElementById('status');
+const engine = new Engine({"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":174624,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]});
+engine.startGame({
+	onProgress: (cur, total) => {
+		status.textContent = total > 0 ? 'Memuat ' + Math.round(cur / total * 100) + '%' : 'Memuat\u2026';
+	},
+}).then(() => { status.style.display = 'none'; })
+  .catch(err => { status.textContent = 'Gagal: ' + err; });
+
+// Mode offline: service worker dibuat oleh workflow (sw.js).
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+	navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
+
